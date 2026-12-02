@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="在线试用十款业务核查工具。用合成样例或自己的 CSV，在浏览器本地生成可下载的核查报告。">
+  <title>账单核查工具箱 · 产品与在线试用</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="products.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#workbench">跳到试用台</a>
+  <header class="masthead">
+    <div class="wrap nav">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>账单核查工具箱</a>
+      <nav aria-label="主导航"><a href="#products">产品</a><a href="#workbench">试用台</a><a href="#delivery">下载与交付</a></nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow">用于财务、采购与运营的核查工具</p>
+          <h1>从业务表格<br>找到下一步。</h1>
+          <p class="lead">定位回款差额、采购涨价、退货损失和导入错误。先用合成样例看结果，也可换成自己的 CSV，在浏览器内生成报告。</p>
+          <div class="actions"><a class="button primary" href="#workbench">开始免费试用</a><a class="button secondary" href="#products">查看全部产品</a></div>
+        </div>
+        <div class="hero-report" aria-label="合成回款报告示例">
+          <div class="hero-report-heading"><strong>回款核查</strong><span>合成样例</span></div>
+          <div class="hero-stat"><span>待复核差额</span><strong>−1.50 <small>USD</small></strong></div>
+          <table aria-label="示例核查结果">
+            <thead><tr><th>参考号</th><th>应收</th><th>实收</th><th>结论</th></tr></thead>
+            <tbody><tr><td>DEMO-001</td><td>80.00</td><td>80.00</td><td><span class="ok-text">一致</span></td></tr><tr><td>DEMO-002</td><td>84.00</td><td>82.50</td><td><span class="attention-text">查差额</span></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section id="products" class="wrap section">
+      <div class="section-heading">
+        <div><h2>产品目录</h2><p>按业务场景选择工具，查看适用范围、输入和报告能回答的问题。</p></div>
+        <div id="categories" class="filters" role="group" aria-label="产品分类"></div>
+      </div>
+      <div id="cards" class="cards"></div>
+    </section>
+    <section id="workbench" class="workbench">
+      <div class="wrap section">
+        <div class="section-heading"><div><h2>在线试用台</h2><p>可编辑样例或打开 UTF-8 CSV。文件及报告在浏览器处理。</p></div></div>
+        <div class="bench-panel">
+          <div class="bench-header"><label for="tool">选择产品</label><select id="tool"></select></div>
+          <div id="detail" class="detail"></div>
+          <div class="bench-grid">
+            <section class="input-panel" aria-labelledby="input-heading">
+              <h3 id="input-heading">输入 CSV</h3>
+              <label class="sr-only" for="source">试用数据</label>
+              <textarea id="source" rows="9" spellcheck="false" aria-describedby="input-limit"></textarea>
+              <p id="input-limit" class="hint">保留第一行表头，每次最多 1,000 条数据。文件上限 512 KB。</p>
+              <div class="actions">
+                <button class="button primary" id="run" type="button">生成核查报告</button>
+                <label class="button secondary upload-button" for="upload">打开 CSV</label><input class="sr-only" id="upload" type="file" accept=".csv,text/csv">
+                <button class="text-button" id="reset" type="button">恢复样例</button>
+              </div>
+            </section>
+            <section class="result-panel" aria-labelledby="result-heading">
+              <h3 id="result-heading">核查报告</h3>
+              <p id="status" class="hint" role="status" aria-live="polite"></p>
+              <div id="result" class="table-scroll" tabindex="0" aria-label="核查结果表"></div>
+              <button class="button secondary" id="download" type="button" disabled>下载报告 CSV</button>
+            </section>
+          </div>
+        </div>
+        <noscript>请开启 JavaScript 后使用浏览器试用。</noscript>
+      </div>
+    </section>
+    <section id="delivery" class="wrap section delivery">
+      <div>
+        <h2>下载与交付</h2>
+        <p>在线试用免费。每种工具都可以下载本次生成的 CSV 报告，也可保存离线试用版，断网打开并处理文件。</p>
+        <p id="purchase-note"><strong>付费版</strong> 等待爱发电开通购买和自动交付。商品开售后，买家将在爱发电完成付款并按商品说明领取正式文件。</p>
+      </div>
+      <div class="actions"><a class="button primary" id="offline" href="offline-toolbox.html" download>下载离线试用版</a><a class="button secondary" href="https://ifdian.net/a/payouttoolbox">爱发电主页</a></div>
+    </section>
+  </main>
+  <footer><div class="wrap footer"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>账单核查工具箱</a><a href="https://github.com/buhloti-li/payout-toolbox">GitHub 项目</a></div></footer>
+</body>
+</html>

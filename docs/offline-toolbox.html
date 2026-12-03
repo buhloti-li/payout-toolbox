@@ -84,6 +84,11 @@ select{appearance:none;max-width:100%;min-width:0;padding:.4rem 2rem .4rem .75re
 .result-panel{border-left:1px solid var(--line);background:#fcfdff}
 textarea{display:block;width:100%;min-height:10rem;resize:vertical;border:1px solid #acbdd3;border-radius:.55rem;padding:.65rem;background:#f9fbff;color:var(--ink);font-family:Consolas,monospace;font-size:.9rem;line-height:1.5}
 .hint{font-size:.88rem;margin:.48rem 0 .75rem}
+.mapping-panel{border:1px solid var(--line);border-radius:.5rem;margin-bottom:.8rem;padding:.5rem .65rem;background:#f9fbff}
+.mapping-panel summary{cursor:pointer;color:var(--accent);font-size:.94rem;font-weight:650}
+.mapping-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding-top:.6rem}
+.mapping-fields label{display:grid;min-width:0;gap:.2rem;font-size:.9rem}
+.mapping-fields select{width:100%}
 .error{color:#9b2929;font-weight:650}
 .text-button{background:none;border:0;padding:.4rem;color:var(--accent);text-decoration:underline}
 .table-scroll{max-height:22rem;overflow:auto;margin:0 0 .8rem}
@@ -148,6 +153,10 @@ footer{border-top:1px solid var(--line);background:#f4f8fe}
               <label class="sr-only" for="source">试用数据</label>
               <textarea id="source" rows="9" spellcheck="false" aria-describedby="input-limit"></textarea>
               <p id="input-limit" class="hint">保留第一行表头，每次最多 1,000 条数据。文件上限 512 KB。</p>
+              <details id="mapping-panel" class="mapping-panel" hidden>
+                <summary>核对 CSV 列映射</summary>
+                <div id="mapping-fields" class="mapping-fields"></div>
+              </details>
               <div class="actions">
                 <button class="button primary" id="run" type="button">生成核查报告</button>
                 <label class="button secondary upload-button" for="upload">打开 CSV</label><input class="sr-only" id="upload" type="file" accept=".csv,text/csv">
@@ -171,7 +180,7 @@ footer{border-top:1px solid var(--line);background:#f4f8fe}
         <p>在线试用免费。每种工具都可以下载本次生成的 CSV 报告，也可保存离线试用版，断网打开并处理文件。</p>
         <p id="purchase-note"><strong>付费版</strong> 等待爱发电开通购买和自动交付。商品开售后，买家将在爱发电完成付款并按商品说明领取正式文件。</p>
       </div>
-      <div class="actions"><a class="button primary" id="offline" href="offline-toolbox.html" download>下载离线试用版</a><a class="button secondary" href="https://ifdian.net/a/payouttoolbox">爱发电主页</a></div>
+      <div class="actions"><a class="button primary" id="offline" href="offline-toolbox.html?v=2" download>下载离线试用版</a><a class="button secondary" href="https://ifdian.net/a/payouttoolbox">爱发电主页</a></div>
     </section>
   </main>
   <footer><div class="wrap footer"><a class="brand" href="#"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>账单核查工具箱</a><a href="https://github.com/buhloti-li/payout-toolbox">GitHub 项目</a></div></footer>
@@ -452,27 +461,42 @@ const Toolbox = (() => {
       id: 'import', category: '运营', name: 'CSV 导入预检',
       summary: '在导入 WooCommerce 前定位 SKU、价格及变体关联错误。',
       title: '整理商品 CSV 的电商实施人员与运营。',
-      inputs: '商品 SKU、名称、价格和父 SKU。单品父 SKU 留空。',
+      inputs: '商品 SKU、名称、常规价格，可选父 SKU 和商品类型。自动识别常用中英文表头，也可手动指定列。',
       outputs: '按 CSV 记录序号列出缺字段、重复 SKU、价格和关联问题。',
-      limit: '试用做本地静态预检，以同批文件中的父商品为范围。实际导入兼容性需按目标店铺验证。',
+      limit: '试用做本地静态预检，按同批 CSV 的 SKU 检查父商品。引用店铺现有 ID 时会提示复核。',
       next: 'HubSpot 联系人与公司关联，WooCommerce 仅修已授权属性及小批试导。',
       columns: ['SKU','商品名','价格','父SKU'],
       sample: ['0021,基础款,12.50,','0021-W,基础款白色,12.50,0021','0021-W,重复行,xx,0099'],
       headers: ['数据记录','SKU','结果','回查项'],
+      fields: [
+        {name:'SKU', aliases:['sku','商品编码'], required:true},
+        {name:'商品名', aliases:['name','product name','商品名称','名称'], required:true},
+        {name:'价格', aliases:['regular price','常规价格','原价','price'], required:true},
+        {name:'父SKU', aliases:['parent','parent sku','父 sku','父商品'], required:false},
+        {name:'类型', aliases:['type','product type','商品类型'], required:false}
+      ],
       analyze(rows) {
         const ids = new Map();
+        const types = new Map();
         for (const row of rows) {
           const sku=row.values['SKU'].trim();
-          if (sku) ids.set(sku,(ids.get(sku)||0)+1);
+          if (sku) {
+            ids.set(sku,(ids.get(sku)||0)+1);
+            types.set(sku,row.values['类型'].trim().toLowerCase());
+          }
         }
         return rows.map(row => {
-          const sku=row.values['SKU'].trim(), parent=row.values['父SKU'].trim(), issues=[];
+          const sku=row.values['SKU'].trim(), parent=row.values['父SKU'].trim(), type=row.values['类型'].trim().toLowerCase(), issues=[];
+          const price=row.values['价格'].trim();
           if (!sku) issues.push('缺少 SKU');
           else if (ids.get(sku)>1) issues.push('SKU 重复');
           if (!row.values['商品名'].trim()) issues.push('缺少商品名');
-          if (!/^\d{1,9}(?:\.\d{1,2})?$/.test(row.values['价格'].trim())) issues.push('价格格式错误');
-          if (parent && (parent===sku || !ids.has(parent))) issues.push('父 SKU 缺失或指向自身');
+          if (!(type==='variable' && !price) && !/^\d{1,9}(?:\.\d{1,2})?$/.test(price)) issues.push('价格格式错误');
+          if (type==='variation' && !parent) issues.push('变体缺少父 SKU');
+          if (/^id:\d+$/i.test(parent)) issues.push('父项引用店铺 ID，需在目标店核对');
+          else if (parent && (parent===sku || !ids.has(parent))) issues.push('父 SKU 缺失或指向自身');
           else if (parent && ids.get(parent)>1) issues.push('父 SKU 不唯一');
+          else if (type==='variation' && types.get(parent) && types.get(parent)!=='variable') issues.push('父商品类型应为 variable');
           return [row.number,sku||'—',issues.length ? '待修' : '通过',issues.join('；')||'—'];
         });
       }
@@ -499,16 +523,44 @@ const Toolbox = (() => {
     }
   ];
 
-  function analyze(product, raw) {
+  function headersOf(header) {
+    if (!header) return [];
+    const columns = header.map(x => x.trim());
+    if (columns.some(x => !x) || new Set(columns).size !== columns.length) throw new Error('CSV 表头不能留空或重复。');
+    return columns;
+  }
+
+  function defaultMapping(product, columns) {
+    return Object.fromEntries(product.fields.map(field=>{
+      const candidates = [field.name,...field.aliases].map(x => x.toLowerCase());
+      const matches = columns.filter(x => candidates.includes(x.toLowerCase()));
+      const exact = columns.includes(field.name) ? field.name : '';
+      return [field.name,exact || (matches.length===1 ? matches[0] : '')];
+    }));
+  }
+
+  function describeColumns(product, raw) {
+    const [header] = parseCsv(raw);
+    const columns = headersOf(header);
+    return {columns,defaults:defaultMapping(product,columns)};
+  }
+
+  function analyze(product, raw, selected = {}) {
     const [header, ...rest] = parseCsv(raw);
     if (!header || !rest.length) throw new Error('请至少输入一条数据。');
-    const columns = header.map(x => x.trim());
-    if (new Set(columns).size !== columns.length) throw new Error('CSV 存在重复列名。');
-    const missing = product.columns.filter(x => !columns.includes(x));
+    const columns = headersOf(header);
+    const mapping = product.fields ? {...defaultMapping(product,columns),...selected} :
+      Object.fromEntries(product.columns.map(name => [name,name]));
+    const fields = product.fields || product.columns.map(name=>({name,required:true}));
+    const missing = fields.filter(f => f.required && !columns.includes(mapping[f.name])).map(f=>f.name);
     if (missing.length) throw new Error(`缺少表头：${missing.join('、')}。可恢复样例查看格式。`);
+    const used=fields.map(f=>mapping[f.name]).filter(Boolean);
+    if (used.some(name=>!columns.includes(name))) throw new Error('映射引用了当前 CSV 中不存在的列。');
+    if (new Set(used).size!==used.length) throw new Error('同一列不能用于多个字段，请调整列映射。');
+    const positions=fields.map(f=>[f.name,columns.indexOf(mapping[f.name])]);
     return product.analyze(rest.map((row,index) => {
       if (row.length !== columns.length) throw new Error(`第 ${index+1} 条数据的列数与表头不同。`);
-      return {number:index+1,values:Object.fromEntries(columns.map((column,i)=>[column,row[i]]))};
+      return {number:index+1,values:Object.fromEntries(positions.map(([field,position])=>[field,position<0?'':row[position]]))};
     }));
   }
 
@@ -520,7 +572,7 @@ const Toolbox = (() => {
       return '"'+cell.replaceAll('"','""')+'"';
     }).join(',')).join('\r\n');
   }
-  return {products,labels,analyze,parseCsv,reportCsv,maxBytes};
+  return {products,labels,analyze,parseCsv,describeColumns,reportCsv,maxBytes};
 })();
 
 if (typeof module !== 'undefined') module.exports = Toolbox;
@@ -528,13 +580,15 @@ if (typeof module !== 'undefined') module.exports = Toolbox;
 'use strict';
 
 (() => {
-  const { products, labels, analyze, reportCsv, maxBytes } = Toolbox;
+  const { products, labels, analyze, describeColumns, reportCsv, maxBytes } = Toolbox;
   const byId = (id) => document.getElementById(id);
   const ui = Object.fromEntries(['categories','cards','tool','detail','source','run','upload','reset','status','result','download','offline'].map(id=>[id,byId(id)]));
   const drafts = new Map();
   let product;
   let report = null;
   let readGeneration = 0;
+  let mappingKey = '';
+  let mapping = {};
 
   function element(tag, value, className) {
     const item = document.createElement(tag);
@@ -581,9 +635,38 @@ if (typeof module !== 'undefined') module.exports = Toolbox;
     ui.download.disabled=true;
     setStatus(message,error);
   }
+  function updateMapping() {
+    const panel=byId('mapping-panel');
+    panel.hidden=true;
+    if (!product.fields) return;
+    const {columns,defaults}=describeColumns(product,ui.source.value);
+    if (!columns.length) return;
+    panel.hidden=false;
+    const key=JSON.stringify(columns);
+    if (key===mappingKey) return;
+    mappingKey=key;
+    mapping=defaults;
+    const controls=product.fields.map(field=>{
+      const name=field.name, label=element('label',name);
+      const select=element('select');
+      const blank=element('option',field.required?'选择来源列':'未指定');
+      blank.value='';
+      select.append(blank,...columns.map(column=>element('option',column)));
+      select.value=mapping[name];
+      select.addEventListener('change',()=>{
+        mapping={...mapping,[name]:select.value};
+        run();
+      });
+      label.append(select);
+      return label;
+    });
+    byId('mapping-fields').replaceChildren(...controls);
+    panel.open=product.fields.some(field=>field.required&&!defaults[field.name]);
+  }
   function run() {
     try {
-      const rows=analyze(product,ui.source.value);
+      updateMapping();
+      const rows=analyze(product,ui.source.value,product.fields?mapping:undefined);
       const table=element('table'), head=element('thead'), body=element('tbody'), heading=element('tr');
       for (const label of product.headers) {
         const th=element('th',label);
@@ -610,6 +693,8 @@ if (typeof module !== 'undefined') module.exports = Toolbox;
     if (product) drafts.set(product.id,ui.source.value);
     product=item;
     readGeneration++;
+    mappingKey='';
+    mapping={};
     ui.upload.value='';
     ui.tool.value=item.id;
     renderDetails(item);
@@ -649,9 +734,14 @@ if (typeof module !== 'undefined') module.exports = Toolbox;
   }));
   ui.tool.addEventListener('change',()=>choose(products.find(item=>item.id===ui.tool.value),{push:true}));
   ui.run.addEventListener('click',run);
-  ui.source.addEventListener('input',()=>{readGeneration++;clearResult('数据已修改，点击生成核查报告。');});
+  ui.source.addEventListener('input',()=>{
+    readGeneration++;
+    byId('mapping-panel').hidden=true;
+    clearResult('数据已修改，点击生成核查报告。');
+  });
   ui.reset.addEventListener('click',()=>{
     readGeneration++;
+    mappingKey='';
     ui.upload.value='';
     ui.source.value=sample(product);
     run();

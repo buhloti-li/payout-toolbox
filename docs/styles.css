@@ -76,6 +76,11 @@ select{appearance:none;max-width:100%;min-width:0;padding:.4rem 2rem .4rem .75re
 .result-panel{border-left:1px solid var(--line);background:#fcfdff}
 textarea{display:block;width:100%;min-height:10rem;resize:vertical;border:1px solid #acbdd3;border-radius:.55rem;padding:.65rem;background:#f9fbff;color:var(--ink);font-family:Consolas,monospace;font-size:.9rem;line-height:1.5}
 .hint{font-size:.88rem;margin:.48rem 0 .75rem}
+.mapping-panel{border:1px solid var(--line);border-radius:.5rem;margin-bottom:.8rem;padding:.5rem .65rem;background:#f9fbff}
+.mapping-panel summary{cursor:pointer;color:var(--accent);font-size:.94rem;font-weight:650}
+.mapping-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding-top:.6rem}
+.mapping-fields label{display:grid;min-width:0;gap:.2rem;font-size:.9rem}
+.mapping-fields select{width:100%}
 .error{color:#9b2929;font-weight:650}
 .text-button{background:none;border:0;padding:.4rem;color:var(--accent);text-decoration:underline}
 .table-scroll{max-height:22rem;overflow:auto;margin:0 0 .8rem}

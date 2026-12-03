@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="在线试用十款业务核查工具。用合成样例或自己的 CSV，在浏览器本地生成可下载的核查报告。">
   <title>账单核查工具箱 · 产品与在线试用</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="products.js" defer></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=2">
+  <script src="products.js?v=2" defer></script>
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
   <a class="skip" href="#workbench">跳到试用台</a>
@@ -55,6 +55,10 @@
               <label class="sr-only" for="source">试用数据</label>
               <textarea id="source" rows="9" spellcheck="false" aria-describedby="input-limit"></textarea>
               <p id="input-limit" class="hint">保留第一行表头，每次最多 1,000 条数据。文件上限 512 KB。</p>
+              <details id="mapping-panel" class="mapping-panel" hidden>
+                <summary>核对 CSV 列映射</summary>
+                <div id="mapping-fields" class="mapping-fields"></div>
+              </details>
               <div class="actions">
                 <button class="button primary" id="run" type="button">生成核查报告</button>
                 <label class="button secondary upload-button" for="upload">打开 CSV</label><input class="sr-only" id="upload" type="file" accept=".csv,text/csv">
@@ -78,7 +82,7 @@
         <p>在线试用免费。每种工具都可以下载本次生成的 CSV 报告，也可保存离线试用版，断网打开并处理文件。</p>
         <p id="purchase-note"><strong>付费版</strong> 等待爱发电开通购买和自动交付。商品开售后，买家将在爱发电完成付款并按商品说明领取正式文件。</p>
       </div>
-      <div class="actions"><a class="button primary" id="offline" href="offline-toolbox.html" download>下载离线试用版</a><a class="button secondary" href="https://ifdian.net/a/payouttoolbox">爱发电主页</a></div>
+      <div class="actions"><a class="button primary" id="offline" href="offline-toolbox.html?v=2" download>下载离线试用版</a><a class="button secondary" href="https://ifdian.net/a/payouttoolbox">爱发电主页</a></div>
     </section>
   </main>
   <footer><div class="wrap footer"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>账单核查工具箱</a><a href="https://github.com/buhloti-li/payout-toolbox">GitHub 项目</a></div></footer>

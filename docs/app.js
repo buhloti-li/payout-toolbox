@@ -1,13 +1,15 @@
 'use strict';
 
 (() => {
-  const { products, labels, analyze, reportCsv, maxBytes } = Toolbox;
+  const { products, labels, analyze, describeColumns, reportCsv, maxBytes } = Toolbox;
   const byId = (id) => document.getElementById(id);
   const ui = Object.fromEntries(['categories','cards','tool','detail','source','run','upload','reset','status','result','download','offline'].map(id=>[id,byId(id)]));
   const drafts = new Map();
   let product;
   let report = null;
   let readGeneration = 0;
+  let mappingKey = '';
+  let mapping = {};
 
   function element(tag, value, className) {
     const item = document.createElement(tag);
@@ -54,9 +56,38 @@
     ui.download.disabled=true;
     setStatus(message,error);
   }
+  function updateMapping() {
+    const panel=byId('mapping-panel');
+    panel.hidden=true;
+    if (!product.fields) return;
+    const {columns,defaults}=describeColumns(product,ui.source.value);
+    if (!columns.length) return;
+    panel.hidden=false;
+    const key=JSON.stringify(columns);
+    if (key===mappingKey) return;
+    mappingKey=key;
+    mapping=defaults;
+    const controls=product.fields.map(field=>{
+      const name=field.name, label=element('label',name);
+      const select=element('select');
+      const blank=element('option',field.required?'选择来源列':'未指定');
+      blank.value='';
+      select.append(blank,...columns.map(column=>element('option',column)));
+      select.value=mapping[name];
+      select.addEventListener('change',()=>{
+        mapping={...mapping,[name]:select.value};
+        run();
+      });
+      label.append(select);
+      return label;
+    });
+    byId('mapping-fields').replaceChildren(...controls);
+    panel.open=product.fields.some(field=>field.required&&!defaults[field.name]);
+  }
   function run() {
     try {
-      const rows=analyze(product,ui.source.value);
+      updateMapping();
+      const rows=analyze(product,ui.source.value,product.fields?mapping:undefined);
       const table=element('table'), head=element('thead'), body=element('tbody'), heading=element('tr');
       for (const label of product.headers) {
         const th=element('th',label);
@@ -83,6 +114,8 @@
     if (product) drafts.set(product.id,ui.source.value);
     product=item;
     readGeneration++;
+    mappingKey='';
+    mapping={};
     ui.upload.value='';
     ui.tool.value=item.id;
     renderDetails(item);
@@ -122,9 +155,14 @@
   }));
   ui.tool.addEventListener('change',()=>choose(products.find(item=>item.id===ui.tool.value),{push:true}));
   ui.run.addEventListener('click',run);
-  ui.source.addEventListener('input',()=>{readGeneration++;clearResult('数据已修改，点击生成核查报告。');});
+  ui.source.addEventListener('input',()=>{
+    readGeneration++;
+    byId('mapping-panel').hidden=true;
+    clearResult('数据已修改，点击生成核查报告。');
+  });
   ui.reset.addEventListener('click',()=>{
     readGeneration++;
+    mappingKey='';
     ui.upload.value='';
     ui.source.value=sample(product);
     run();

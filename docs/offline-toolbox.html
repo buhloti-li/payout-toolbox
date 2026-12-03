@@ -81,6 +81,10 @@ select{appearance:none;max-width:100%;min-width:0;padding:.4rem 2rem .4rem .75re
 .detail dd{margin:0;color:var(--muted);font-size:.94rem}
 .bench-grid{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
 .input-panel,.result-panel{padding:1.1rem;min-width:0}
+.input-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem .6rem}
+.input-heading h3{margin:0}
+.input-heading .text-button{padding:.2rem 0}
+#input-origin{overflow-wrap:anywhere}
 .result-panel{border-left:1px solid var(--line);background:#fcfdff}
 textarea{display:block;width:100%;min-height:10rem;resize:vertical;border:1px solid #acbdd3;border-radius:.55rem;padding:.65rem;background:#f9fbff;color:var(--ink);font-family:Consolas,monospace;font-size:.9rem;line-height:1.5}
 .hint{font-size:.88rem;margin:.48rem 0 .75rem}
@@ -149,7 +153,8 @@ footer{border-top:1px solid var(--line);background:#f4f8fe}
           <div id="detail" class="detail"></div>
           <div class="bench-grid">
             <section class="input-panel" aria-labelledby="input-heading">
-              <h3 id="input-heading">输入 CSV</h3>
+              <div class="input-heading"><h3 id="input-heading">输入 CSV</h3><button class="text-button" id="template" type="button">下载样例 CSV</button></div>
+              <p id="input-origin" class="hint">当前输入：合成样例</p>
               <label class="sr-only" for="source">试用数据</label>
               <textarea id="source" rows="9" spellcheck="false" aria-describedby="input-limit"></textarea>
               <p id="input-limit" class="hint">保留第一行表头，每次最多 1,000 条数据。文件上限 512 KB。</p>
@@ -177,10 +182,10 @@ footer{border-top:1px solid var(--line);background:#f4f8fe}
     <section id="delivery" class="wrap section delivery">
       <div>
         <h2>下载与交付</h2>
-        <p>在线试用免费。每种工具都可以下载本次生成的 CSV 报告，也可保存离线试用版，断网打开并处理文件。</p>
-        <p id="purchase-note"><strong>付费版</strong> 等待爱发电开通购买和自动交付。商品开售后，买家将在爱发电完成付款并按商品说明领取正式文件。</p>
+        <p>在线试用免费。每种工具都可以下载本次生成的 CSV 报告。离线试用版是一个 HTML 文件，下载后用浏览器双击打开即可断网使用。</p>
+        <p id="purchase-note"><strong>付费版暂未开售。</strong> 开售后可从商品页下单，并按订单说明领取对应正式文件。</p>
       </div>
-      <div class="actions"><a class="button primary" id="offline" href="offline-toolbox.html?v=2" download>下载离线试用版</a><a class="button secondary" href="https://ifdian.net/a/payouttoolbox">爱发电主页</a></div>
+      <div class="actions"><a class="button primary" id="offline" href="offline-toolbox.html?v=3" download>下载离线试用版</a><a class="button secondary" href="https://ifdian.net/a/payouttoolbox?tab=shop">查看爱发电店铺</a></div>
     </section>
   </main>
   <footer><div class="wrap footer"><a class="brand" href="#"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>账单核查工具箱</a><a href="https://github.com/buhloti-li/payout-toolbox">GitHub 项目</a></div></footer>
@@ -580,7 +585,7 @@ if (typeof module !== 'undefined') module.exports = Toolbox;
 'use strict';
 
 (() => {
-  const { products, labels, analyze, describeColumns, reportCsv, maxBytes } = Toolbox;
+  const { products, labels, analyze, parseCsv, describeColumns, reportCsv, maxBytes } = Toolbox;
   const byId = (id) => document.getElementById(id);
   const ui = Object.fromEntries(['categories','cards','tool','detail','source','run','upload','reset','status','result','download','offline'].map(id=>[id,byId(id)]));
   const drafts = new Map();
@@ -588,7 +593,9 @@ if (typeof module !== 'undefined') module.exports = Toolbox;
   let report = null;
   let readGeneration = 0;
   let mappingKey = '';
+  let renderedMappingKey = '';
   let mapping = {};
+  let inputOrigin = '';
 
   function element(tag, value, className) {
     const item = document.createElement(tag);
@@ -635,6 +642,20 @@ if (typeof module !== 'undefined') module.exports = Toolbox;
     ui.download.disabled=true;
     setStatus(message,error);
   }
+  function describeInput(value) {
+    inputOrigin=value;
+    byId('input-origin').textContent='当前输入：'+value;
+  }
+  function downloadFile(contents,name) {
+    const url=URL.createObjectURL(new Blob([contents],{type:'text/csv;charset=utf-8'}));
+    const link=element('a');
+    link.href=url;
+    link.download=name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
   function updateMapping() {
     const panel=byId('mapping-panel');
     panel.hidden=true;
@@ -643,9 +664,12 @@ if (typeof module !== 'undefined') module.exports = Toolbox;
     if (!columns.length) return;
     panel.hidden=false;
     const key=JSON.stringify(columns);
-    if (key===mappingKey) return;
-    mappingKey=key;
-    mapping=defaults;
+    if (key!==mappingKey) {
+      mappingKey=key;
+      mapping=defaults;
+    }
+    if (key===renderedMappingKey) return;
+    renderedMappingKey=key;
     const controls=product.fields.map(field=>{
       const name=field.name, label=element('label',name);
       const select=element('select');
@@ -661,7 +685,7 @@ if (typeof module !== 'undefined') module.exports = Toolbox;
       return label;
     });
     byId('mapping-fields').replaceChildren(...controls);
-    panel.open=product.fields.some(field=>field.required&&!defaults[field.name]);
+    panel.open=product.fields.some(field=>field.required&&!mapping[field.name]);
   }
   function run() {
     try {
@@ -690,15 +714,19 @@ if (typeof module !== 'undefined') module.exports = Toolbox;
   }
 
   function choose(item, {push=false,jump=false}={}) {
-    if (product) drafts.set(product.id,ui.source.value);
+    if (product) drafts.set(product.id,{source:ui.source.value,inputOrigin,mappingKey,mapping});
     product=item;
     readGeneration++;
-    mappingKey='';
-    mapping={};
+    const draft=drafts.get(item.id);
+    mappingKey=draft?.mappingKey??'';
+    renderedMappingKey='';
+    mapping=draft?.mapping??{};
     ui.upload.value='';
+    ui.run.disabled=false;
     ui.tool.value=item.id;
     renderDetails(item);
-    ui.source.value=drafts.get(item.id) ?? sample(item);
+    ui.source.value=draft?.source ?? sample(item);
+    describeInput(draft?.inputOrigin??'合成样例');
     if (push) {
       const url=new URL(location.href);
       url.searchParams.set('tool',item.id);
@@ -736,14 +764,19 @@ if (typeof module !== 'undefined') module.exports = Toolbox;
   ui.run.addEventListener('click',run);
   ui.source.addEventListener('input',()=>{
     readGeneration++;
+    ui.run.disabled=false;
+    describeInput('手动编辑的数据');
     byId('mapping-panel').hidden=true;
     clearResult('数据已修改，点击生成核查报告。');
   });
   ui.reset.addEventListener('click',()=>{
     readGeneration++;
     mappingKey='';
+    renderedMappingKey='';
     ui.upload.value='';
+    ui.run.disabled=false;
     ui.source.value=sample(product);
+    describeInput('合成样例');
     run();
   });
   ui.upload.addEventListener('change',async()=>{
@@ -751,27 +784,31 @@ if (typeof module !== 'undefined') module.exports = Toolbox;
     if (!file) return;
     ui.upload.value='';
     const generation=++readGeneration;
-    if (file.size>maxBytes) { clearResult('文件超过 512 KB，请缩小后重试。',true);return; }
+    if (file.size>maxBytes) {
+      ui.run.disabled=false;
+      clearResult('文件超过 512 KB，输入区保留上一份数据。请缩小文件后重新打开。',true);
+      return;
+    }
+    ui.run.disabled=true;
     clearResult('正在读取本地文件。');
     try {
       const bytes=await file.arrayBuffer();
       if (generation!==readGeneration) return;
       ui.source.value=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+      describeInput(file.name);
       run();
     } catch {
-      if (generation===readGeneration) clearResult('无法读取 CSV。请以 UTF-8 编码导出。',true);
+      if (generation===readGeneration) clearResult('无法读取新文件，输入区保留上一份数据。请将文件导出为 UTF-8 CSV 后重新打开。',true);
+    } finally {
+      if (generation===readGeneration) ui.run.disabled=false;
     }
   });
   ui.download.addEventListener('click',()=>{
-    if (!report) return;
-    const url=URL.createObjectURL(new Blob([report],{type:'text/csv;charset=utf-8'}));
-    const link=element('a');
-    link.href=url;
-    link.download=`${product.id}-report.csv`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    if (report) downloadFile(report,`${product.id}-report.csv`);
+  });
+  byId('template').addEventListener('click',()=>{
+    const [headers,...rows]=parseCsv(sample(product));
+    downloadFile(reportCsv(headers,rows),`${product.id}-sample.csv`);
   });
   if (byId('offline-mode')) ui.offline.hidden=true;
   addEventListener('popstate',restoreUrl);

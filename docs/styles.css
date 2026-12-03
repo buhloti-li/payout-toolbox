@@ -73,6 +73,10 @@ select{appearance:none;max-width:100%;min-width:0;padding:.4rem 2rem .4rem .75re
 .detail dd{margin:0;color:var(--muted);font-size:.94rem}
 .bench-grid{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
 .input-panel,.result-panel{padding:1.1rem;min-width:0}
+.input-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem .6rem}
+.input-heading h3{margin:0}
+.input-heading .text-button{padding:.2rem 0}
+#input-origin{overflow-wrap:anywhere}
 .result-panel{border-left:1px solid var(--line);background:#fcfdff}
 textarea{display:block;width:100%;min-height:10rem;resize:vertical;border:1px solid #acbdd3;border-radius:.55rem;padding:.65rem;background:#f9fbff;color:var(--ink);font-family:Consolas,monospace;font-size:.9rem;line-height:1.5}
 .hint{font-size:.88rem;margin:.48rem 0 .75rem}

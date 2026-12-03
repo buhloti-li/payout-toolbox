@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="在线试用十款业务核查工具。用合成样例或自己的 CSV，在浏览器本地生成可下载的核查报告。">
   <title>账单核查工具箱 · 产品与在线试用</title>
-  <link rel="stylesheet" href="styles.css?v=2">
-  <script src="products.js?v=2" defer></script>
-  <script src="app.js?v=2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=3">
+  <script src="products.js?v=3" defer></script>
+  <script src="app.js?v=3" defer></script>
 </head>
 <body>
   <a class="skip" href="#workbench">跳到试用台</a>
@@ -51,7 +51,8 @@
           <div id="detail" class="detail"></div>
           <div class="bench-grid">
             <section class="input-panel" aria-labelledby="input-heading">
-              <h3 id="input-heading">输入 CSV</h3>
+              <div class="input-heading"><h3 id="input-heading">输入 CSV</h3><button class="text-button" id="template" type="button">下载样例 CSV</button></div>
+              <p id="input-origin" class="hint">当前输入：合成样例</p>
               <label class="sr-only" for="source">试用数据</label>
               <textarea id="source" rows="9" spellcheck="false" aria-describedby="input-limit"></textarea>
               <p id="input-limit" class="hint">保留第一行表头，每次最多 1,000 条数据。文件上限 512 KB。</p>
@@ -79,10 +80,10 @@
     <section id="delivery" class="wrap section delivery">
       <div>
         <h2>下载与交付</h2>
-        <p>在线试用免费。每种工具都可以下载本次生成的 CSV 报告，也可保存离线试用版，断网打开并处理文件。</p>
-        <p id="purchase-note"><strong>付费版</strong> 等待爱发电开通购买和自动交付。商品开售后，买家将在爱发电完成付款并按商品说明领取正式文件。</p>
+        <p>在线试用免费。每种工具都可以下载本次生成的 CSV 报告。离线试用版是一个 HTML 文件，下载后用浏览器双击打开即可断网使用。</p>
+        <p id="purchase-note"><strong>付费版暂未开售。</strong> 开售后可从商品页下单，并按订单说明领取对应正式文件。</p>
       </div>
-      <div class="actions"><a class="button primary" id="offline" href="offline-toolbox.html?v=2" download>下载离线试用版</a><a class="button secondary" href="https://ifdian.net/a/payouttoolbox">爱发电主页</a></div>
+      <div class="actions"><a class="button primary" id="offline" href="offline-toolbox.html?v=3" download>下载离线试用版</a><a class="button secondary" href="https://ifdian.net/a/payouttoolbox?tab=shop">查看爱发电店铺</a></div>
     </section>
   </main>
   <footer><div class="wrap footer"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>账单核查工具箱</a><a href="https://github.com/buhloti-li/payout-toolbox">GitHub 项目</a></div></footer>

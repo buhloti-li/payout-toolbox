@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const { products, labels, analyze, describeColumns, reportCsv, maxBytes } = Toolbox;
+  const { products, labels, analyze, parseCsv, describeColumns, reportCsv, maxBytes } = Toolbox;
   const byId = (id) => document.getElementById(id);
   const ui = Object.fromEntries(['categories','cards','tool','detail','source','run','upload','reset','status','result','download','offline'].map(id=>[id,byId(id)]));
   const drafts = new Map();
@@ -9,7 +9,9 @@
   let report = null;
   let readGeneration = 0;
   let mappingKey = '';
+  let renderedMappingKey = '';
   let mapping = {};
+  let inputOrigin = '';
 
   function element(tag, value, className) {
     const item = document.createElement(tag);
@@ -56,6 +58,20 @@
     ui.download.disabled=true;
     setStatus(message,error);
   }
+  function describeInput(value) {
+    inputOrigin=value;
+    byId('input-origin').textContent='当前输入：'+value;
+  }
+  function downloadFile(contents,name) {
+    const url=URL.createObjectURL(new Blob([contents],{type:'text/csv;charset=utf-8'}));
+    const link=element('a');
+    link.href=url;
+    link.download=name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
   function updateMapping() {
     const panel=byId('mapping-panel');
     panel.hidden=true;
@@ -64,9 +80,12 @@
     if (!columns.length) return;
     panel.hidden=false;
     const key=JSON.stringify(columns);
-    if (key===mappingKey) return;
-    mappingKey=key;
-    mapping=defaults;
+    if (key!==mappingKey) {
+      mappingKey=key;
+      mapping=defaults;
+    }
+    if (key===renderedMappingKey) return;
+    renderedMappingKey=key;
     const controls=product.fields.map(field=>{
       const name=field.name, label=element('label',name);
       const select=element('select');
@@ -82,7 +101,7 @@
       return label;
     });
     byId('mapping-fields').replaceChildren(...controls);
-    panel.open=product.fields.some(field=>field.required&&!defaults[field.name]);
+    panel.open=product.fields.some(field=>field.required&&!mapping[field.name]);
   }
   function run() {
     try {
@@ -111,15 +130,19 @@
   }
 
   function choose(item, {push=false,jump=false}={}) {
-    if (product) drafts.set(product.id,ui.source.value);
+    if (product) drafts.set(product.id,{source:ui.source.value,inputOrigin,mappingKey,mapping});
     product=item;
     readGeneration++;
-    mappingKey='';
-    mapping={};
+    const draft=drafts.get(item.id);
+    mappingKey=draft?.mappingKey??'';
+    renderedMappingKey='';
+    mapping=draft?.mapping??{};
     ui.upload.value='';
+    ui.run.disabled=false;
     ui.tool.value=item.id;
     renderDetails(item);
-    ui.source.value=drafts.get(item.id) ?? sample(item);
+    ui.source.value=draft?.source ?? sample(item);
+    describeInput(draft?.inputOrigin??'合成样例');
     if (push) {
       const url=new URL(location.href);
       url.searchParams.set('tool',item.id);
@@ -157,14 +180,19 @@
   ui.run.addEventListener('click',run);
   ui.source.addEventListener('input',()=>{
     readGeneration++;
+    ui.run.disabled=false;
+    describeInput('手动编辑的数据');
     byId('mapping-panel').hidden=true;
     clearResult('数据已修改，点击生成核查报告。');
   });
   ui.reset.addEventListener('click',()=>{
     readGeneration++;
     mappingKey='';
+    renderedMappingKey='';
     ui.upload.value='';
+    ui.run.disabled=false;
     ui.source.value=sample(product);
+    describeInput('合成样例');
     run();
   });
   ui.upload.addEventListener('change',async()=>{
@@ -172,27 +200,31 @@
     if (!file) return;
     ui.upload.value='';
     const generation=++readGeneration;
-    if (file.size>maxBytes) { clearResult('文件超过 512 KB，请缩小后重试。',true);return; }
+    if (file.size>maxBytes) {
+      ui.run.disabled=false;
+      clearResult('文件超过 512 KB，输入区保留上一份数据。请缩小文件后重新打开。',true);
+      return;
+    }
+    ui.run.disabled=true;
     clearResult('正在读取本地文件。');
     try {
       const bytes=await file.arrayBuffer();
       if (generation!==readGeneration) return;
       ui.source.value=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+      describeInput(file.name);
       run();
     } catch {
-      if (generation===readGeneration) clearResult('无法读取 CSV。请以 UTF-8 编码导出。',true);
+      if (generation===readGeneration) clearResult('无法读取新文件，输入区保留上一份数据。请将文件导出为 UTF-8 CSV 后重新打开。',true);
+    } finally {
+      if (generation===readGeneration) ui.run.disabled=false;
     }
   });
   ui.download.addEventListener('click',()=>{
-    if (!report) return;
-    const url=URL.createObjectURL(new Blob([report],{type:'text/csv;charset=utf-8'}));
-    const link=element('a');
-    link.href=url;
-    link.download=`${product.id}-report.csv`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    if (report) downloadFile(report,`${product.id}-report.csv`);
+  });
+  byId('template').addEventListener('click',()=>{
+    const [headers,...rows]=parseCsv(sample(product));
+    downloadFile(reportCsv(headers,rows),`${product.id}-sample.csv`);
   });
   if (byId('offline-mode')) ui.offline.hidden=true;
   addEventListener('popstate',restoreUrl);
